@@ -1,294 +1,289 @@
-
-import { useState, useEffect } from 'react';
+﻿import { useMemo, useState } from 'react';
+import { Search, MapPin, Star, MessageCircle, Briefcase, BadgeCheck } from 'lucide-react';
+import { professionals } from '@/data/professional';
 import {
-  filterProducts,
-  type Product,
+  filterProfessionals,
   type SortOrder,
-} from '@/lib/productFilters';
-import { Button } from '@/components/ui/button';
-import { ShoppingCart, Heart, Star } from 'lucide-react';
-import { useCart } from '@/contexts/CartContext';
-import { toast } from 'sonner';
-
-interface Category {
-  id: number;
-  name: string;
-}
+} from '@/lib/professionalFilters';
 
 export default function Home() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedCity, setSelectedCity] = useState('');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
 
-  const { addItem } = useCart();
+  const categories = useMemo(
+    () => Array.from(new Set(professionals.map((item) => item.category))).sort(),
+    [],
+  );
 
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const response = await fetch('http://localhost:5000/api/products');
+  const cities = useMemo(
+    () => Array.from(new Set(professionals.map((item) => item.city))).sort(),
+    [],
+  );
 
-        if (!response.ok) {
-          throw new Error('Falha ao buscar produtos');
-        }
-
-        const data: Product[] = await response.json();
-
-        setProducts(data);
-
-        // Categorias automáticas
-        const uniqueCategories: string[] = Array.from(
-          new Set(data.map((product) => product.category)),
-        );
-
-        const formattedCategories: Category[] = uniqueCategories.map(
-          (category, index) => ({
-            id: index + 1,
-            name: category,
-          }),
-        );
-
-        setCategories(formattedCategories);
-      } catch (error) {
-        console.error('Erro ao buscar produtos:', error);
-        toast.error('Não foi possível carregar os produtos.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProducts();
-  }, []);
-
-  // Pesquisa, filtro por categoria e ordenação
-  const filteredProducts = filterProducts(
-    products,
+  const filteredProfessionals = filterProfessionals(
+    professionals,
     search,
-    selectedCategory ?? '',
+    selectedCategory,
+    selectedCity,
     sortOrder,
   );
 
-  // Adicionar produto ao carrinho
-  const handleAddToCart = (product: Product) => {
-    addItem({
-      id: product._id,
-      name: product.name,
-      price: product.price,
-      quantity: 1,
-      image_url: product.image_url,
-    });
+  const featuredProfessionals = filteredProfessionals.filter(
+    (professional) => professional.sponsored,
+  );
 
-    toast.success(`${product.name} adicionado ao carrinho!`);
-  };
+  const regularProfessionals = filteredProfessionals.filter(
+    (professional) => !professional.sponsored,
+  );
+
+  const whatsappLink = (phone: string) =>
+    `https://wa.me/55${phone.replace(/\D/g, '')}`;
+
+  const ProfessionalCard = ({
+    professional,
+  }: {
+    professional: (typeof professionals)[number];
+  }) => (
+    <article
+      key={professional.id}
+      className="bg-card rounded-xl overflow-hidden border border-border shadow-sm hover:shadow-lg transition-all"
+    >
+      <div className="relative h-52 bg-secondary/20">
+        <img
+          src={professional.image_url}
+          alt={professional.profession}
+          className="w-full h-full object-cover"
+          loading="lazy"
+        />
+
+        {professional.sponsored && (
+          <span className="absolute top-3 left-3 bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full">
+            Destaque
+          </span>
+        )}
+      </div>
+
+      <div className="p-5">
+        <span className="text-xs font-semibold uppercase tracking-wide text-primary">
+          {professional.category}
+        </span>
+
+        <h3 className="text-xl font-bold text-foreground mt-1">
+          {professional.name}
+        </h3>
+
+        <p className="text-sm font-medium text-muted-foreground">
+          {professional.profession}
+        </p>
+
+        <div className="flex items-center gap-1 mt-3 text-sm">
+          <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+          <span className="font-semibold">{professional.rating.toFixed(1)}</span>
+          <span className="text-muted-foreground">
+            Avaliação demonstrativa
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 mt-3 text-sm text-muted-foreground">
+          <MapPin className="w-4 h-4" />
+          {professional.city}
+        </div>
+
+        <p className="text-sm text-muted-foreground mt-4 line-clamp-3">
+          {professional.description}
+        </p>
+
+        <div className="flex flex-wrap gap-2 mt-4">
+          {professional.services.map((service) => (
+            <span
+              key={service}
+              className="text-xs bg-secondary/50 text-foreground px-2 py-1 rounded-md"
+            >
+              {service}
+            </span>
+          ))}
+        </div>
+
+        <a
+          href={whatsappLink(professional.phone)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-5 w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg py-3 font-semibold transition-colors"
+        >
+          <MessageCircle className="w-4 h-4" />
+          Entrar em contato
+        </a>
+      </div>
+    </article>
+  );
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Hero Section */}
-      <section className="relative w-full h-96 md:h-[500px] overflow-hidden">
-        <img
-          src="https://d2xsxph8kpxj0f.cloudfront.net/310519663059118433/gj9rqKppoKKs8GWdKKHuyP/hero-artesanato-Z7c2YGZ9ZErDqvBhxPiKom.webp"
-          alt="Artesanato Shop"
-          className="w-full h-full object-cover"
-        />
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary to-primary/70 text-primary-foreground py-20 md:py-28">
+        <div className="container max-w-5xl text-center relative z-10">
+          <div className="flex justify-center mb-5">
+            <Briefcase className="w-12 h-12" />
+          </div>
 
-        <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-          <div className="text-center text-white">
-            <h1 className="text-5xl md:text-6xl font-bold mb-4">
-              Artesanato Shop
-            </h1>
+          <h1 className="text-4xl md:text-6xl font-bold mb-6">
+            Conecta Profissionais
+          </h1>
 
-            <p className="text-xl md:text-2xl">
-              Produtos artesanais autênticos feitos com amor
-            </p>
+          <p className="text-lg md:text-xl max-w-2xl mx-auto opacity-90">
+            Encontre profissionais e serviços na sua região.
+            Conectamos você a quem pode ajudar.
+          </p>
+
+          <div className="mt-10 max-w-2xl mx-auto relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+            <input
+              type="text"
+              placeholder="O que você está procurando?"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="w-full pl-12 pr-5 py-4 rounded-xl bg-white text-gray-900 placeholder:text-gray-500 shadow-lg focus:outline-none focus:ring-2 focus:ring-white"
+            />
           </div>
         </div>
       </section>
 
-      {/* Main Content */}
-      <div className="container py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Sidebar */}
-          <aside className="lg:col-span-1">
-            <div className="bg-card rounded-lg shadow-lg p-6">
-              <h2 className="text-2xl font-bold mb-6 text-foreground">
-                Categorias
-              </h2>
+      <main className="container py-12">
+        <section className="mb-10">
+          <div className="flex items-center gap-2 mb-5">
+            <BadgeCheck className="w-6 h-6 text-primary" />
+            <h2 className="text-2xl font-bold text-foreground">
+              Encontre o profissional ideal
+            </h2>
+          </div>
 
-              <div className="space-y-3">
-                <button
-                  onClick={() => setSelectedCategory(null)}
-                  className={`w-full text-left px-4 py-2 rounded-lg transition-all ${
-                    selectedCategory === null
-                      ? 'bg-primary text-primary-foreground'
-                      : 'hover:bg-secondary/20 text-foreground'
-                  }`}
-                >
-                  Todos os Produtos
-                </button>
-
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">
+                Categoria
+              </label>
+              <select
+                value={selectedCategory}
+                onChange={(event) => setSelectedCategory(event.target.value)}
+                className="w-full p-3 rounded-lg border border-border bg-card text-foreground"
+              >
+                <option value="">Todas as categorias</option>
                 {categories.map((category) => (
-                  <button
-                    key={category.id}
-                    onClick={() => setSelectedCategory(category.name)}
-                    className={`w-full text-left px-4 py-2 rounded-lg transition-all ${
-                      selectedCategory === category.name
-                        ? 'bg-primary text-primary-foreground'
-                        : 'hover:bg-secondary/20 text-foreground'
-                    }`}
-                  >
-                    {category.name}
-                  </button>
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
                 ))}
-              </div>
-            </div>
-          </aside>
-
-          {/* Produtos */}
-          <main className="lg:col-span-3">
-            <div className="mb-8">
-              {/* Busca */}
-              <input
-                type="text"
-                placeholder="Buscar produtos..."
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                className="w-full md:w-96 px-4 py-2 border border-border rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-
-              {/* Ordenação */}
-              <div className="mb-4">
-                <label
-                  htmlFor="sortOrder"
-                  className="block text-sm font-medium text-foreground mb-2"
-                >
-                  Ordenar produtos
-                </label>
-
-                <select
-                  id="sortOrder"
-                  value={sortOrder}
-                  onChange={(event) =>
-                    setSortOrder(event.target.value as SortOrder)
-                  }
-                  className="w-full md:w-64 px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                >
-                  <option value="asc">Nome: A a Z</option>
-                  <option value="desc">Nome: Z a A</option>
-                </select>
-              </div>
-
-              <h2 className="text-3xl font-bold mb-2 text-foreground">
-                {selectedCategory
-                  ? 'Produtos Selecionados'
-                  : 'Todos os Produtos'}
-              </h2>
-
-              <p className="text-muted-foreground">
-                {loading
-                  ? 'Carregando produtos...'
-                  : `${filteredProducts.length} ${
-                      filteredProducts.length === 1
-                        ? 'produto encontrado'
-                        : 'produtos encontrados'
-                    }`}
-              </p>
+              </select>
             </div>
 
-            {loading ? (
-              <div className="flex items-center justify-center h-64">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-              </div>
-            ) : filteredProducts.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-lg text-muted-foreground">
-                  Nenhum produto encontrado
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredProducts.map((product) => (
-                  <div
-                    key={product._id}
-                    className="bg-card rounded-lg overflow-hidden shadow-lg transition-all duration-300 hover:shadow-2xl hover:scale-105"
-                  >
-                    {/* Imagem */}
-                    <div className="relative h-64 overflow-hidden bg-secondary/10">
-                      <img
-                        src={product.image_url}
-                        alt={product.name}
-                        className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                      />
-
-                      <button
-                        type="button"
-                        aria-label={`Favoritar ${product.name}`}
-                        className="absolute top-4 right-4 bg-white/90 hover:bg-white p-2 rounded-full shadow-md transition-all"
-                      >
-                        <Heart className="w-5 h-5 text-primary" />
-                      </button>
-                    </div>
-
-                    {/* Informações */}
-                    <div className="p-4">
-                      <div className="mb-2">
-                        <span className="text-xs font-semibold text-accent uppercase">
-                          {product.category}
-                        </span>
-                      </div>
-
-                      <h3 className="text-lg font-bold text-foreground mb-2 line-clamp-2">
-                        {product.name}
-                      </h3>
-
-                      <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                        {product.description}
-                      </p>
-
-                      {/* Avaliação */}
-                      <div className="flex items-center gap-1 mb-4">
-                        {[...Array(5)].map((_, index) => (
-                          <Star
-                            key={index}
-                            className="w-4 h-4 fill-yellow-400 text-yellow-400"
-                          />
-                        ))}
-
-                        <span className="text-xs text-muted-foreground ml-2">
-                          (12)
-                        </span>
-                      </div>
-
-                      {/* Preço e carrinho */}
-                      <div className="flex items-center justify-between">
-                        <span className="text-2xl font-bold text-primary">
-                          R$ {product.price.toFixed(2)}
-                        </span>
-
-                        <Button
-                          onClick={() => handleAddToCart(product)}
-                          disabled={product.stock === 0}
-                          className="bg-primary hover:bg-primary/90 text-primary-foreground"
-                          size="sm"
-                        >
-                          <ShoppingCart className="w-4 h-4" />
-                        </Button>
-                      </div>
-
-                      {product.stock === 0 && (
-                        <p className="text-xs text-destructive mt-2 font-semibold">
-                          Fora de estoque
-                        </p>
-                      )}
-                    </div>
-                  </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">
+                Cidade
+              </label>
+              <select
+                value={selectedCity}
+                onChange={(event) => setSelectedCity(event.target.value)}
+                className="w-full p-3 rounded-lg border border-border bg-card text-foreground"
+              >
+                <option value="">Todas as cidades</option>
+                {cities.map((city) => (
+                  <option key={city} value={city}>
+                    {city}
+                  </option>
                 ))}
-              </div>
-            )}
-          </main>
-        </div>
-      </div>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">
+                Ordenar por nome
+              </label>
+              <select
+                value={sortOrder}
+                onChange={(event) =>
+                  setSortOrder(event.target.value as SortOrder)
+                }
+                className="w-full p-3 rounded-lg border border-border bg-card text-foreground"
+              >
+                <option value="asc">A a Z</option>
+                <option value="desc">Z a A</option>
+              </select>
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              setSearch('');
+              setSelectedCategory('');
+              setSelectedCity('');
+              setSortOrder('asc');
+            }}
+            className="mt-4 text-sm text-primary hover:underline"
+          >
+            Limpar filtros
+          </button>
+        </section>
+
+        <p className="text-muted-foreground mb-8">
+          {filteredProfessionals.length}{' '}
+          {filteredProfessionals.length === 1
+            ? 'profissional encontrado'
+            : 'profissionais encontrados'}
+        </p>
+
+        {featuredProfessionals.length > 0 && (
+          <section className="mb-12">
+            <h2 className="text-2xl font-bold text-foreground mb-6">
+              Profissionais em destaque
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {featuredProfessionals.map((professional) => (
+                <ProfessionalCard
+                  key={professional.id}
+                  professional={professional}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {regularProfessionals.length > 0 && (
+          <section>
+            <h2 className="text-2xl font-bold text-foreground mb-6">
+              Todos os profissionais
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {regularProfessionals.map((professional) => (
+                <ProfessionalCard
+                  key={professional.id}
+                  professional={professional}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {filteredProfessionals.length === 0 && (
+          <div className="text-center py-16">
+            <Search className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-xl font-bold text-foreground">
+              Nenhum profissional encontrado
+            </h3>
+            <p className="text-muted-foreground mt-2">
+              Tente alterar os termos da pesquisa ou os filtros.
+            </p>
+          </div>
+        )}
+
+        <p className="text-xs text-muted-foreground text-center mt-12">
+          Projeto acadêmico demonstrativo. Profissionais, contatos e avaliações
+          apresentados são fictícios.
+        </p>
+      </main>
     </div>
   );
 }
+

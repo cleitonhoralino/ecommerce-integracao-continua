@@ -1,141 +1,63 @@
-import { Link } from 'wouter';
-import { ShoppingCart, Menu, X } from 'lucide-react';
-import { useState, useEffect } from 'react';
-import { useCart } from '@/contexts/CartContext';
+﻿import { Link } from "wouter";
+import { Menu, X, Users } from "lucide-react";
+import { useState } from "react";
 
 export default function Header() {
-const [user, setUser] = useState<any>(null);
-
-useEffect(() => {
-
-  const storedUser = localStorage.getItem('user');
-
-  if (storedUser) {
-    setUser(JSON.parse(storedUser));
-  }
-
-}, []);
-
-  const handleLogout = () => {
-
-  localStorage.removeItem('token');
-
-  localStorage.removeItem('user');
-
-  window.location.href = '/login';
-};
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { items } = useCart();
-  const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
+
+  const closeMenu = () => setIsMenuOpen(false);
 
   return (
-    <header className="bg-card shadow-artisan sticky top-0 z-50">
-        <div className="flex items-center gap-4">
-
-      {/* USER / LOGIN */}
-      {user ? (
-
-        <div className="flex items-center gap-3">
-
-          <span className="text-sm font-medium text-foreground">
-              Olá, {user.name}
-              </span>
-
-              {user?.role === 'admin' && (
-
-                <Link href="/admin">
-
-                  <button className="text-sm bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
-
-                    Painel Admin
-
-                  </button>
-
-                </Link>
-
-              )}
-
-              <button
-                onClick={handleLogout}
-                className="text-sm text-red-500 hover:text-red-700"
-              >
-                Sair
-              </button>
-
-        </div>
-
-      ) : (
-
-        <Link href="/login">
-
-          <button className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary/90">
-
-            Login
-
-          </button>
-
+    <header className="sticky top-0 z-50 border-b border-border bg-card shadow-sm">
+      <div className="container mx-auto flex min-h-16 items-center justify-between px-4">
+        <Link
+          href="/"
+          onClick={closeMenu}
+          className="flex items-center gap-2 text-xl font-bold text-primary"
+        >
+          <Users className="h-7 w-7" />
+          <span>Conecta Profissionais</span>
         </Link>
 
-      )}
-
-      {/* Cart */}
-      <Link
-        href="/cart"
-        className="relative p-2 hover:bg-secondary/10 rounded-lg transition-colors"
-      >
-
-        <ShoppingCart className="w-6 h-6 text-foreground" />
-
-        {cartCount > 0 && (
-          <span className="absolute top-0 right-0 bg-primary text-primary-foreground text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
-            {cartCount}
-          </span>
-        )}
-
-      </Link>
-
-      {/* Mobile Menu Toggle */}
-      <button
-        onClick={() => setIsMenuOpen(!isMenuOpen)}
-        className="md:hidden p-2 hover:bg-secondary/10 rounded-lg transition-colors"
-      >
-
-        {isMenuOpen ? (
-          <X className="w-6 h-6 text-foreground" />
-        ) : (
-          <Menu className="w-6 h-6 text-foreground" />
-        )}
-
-      </button>
-
-    </div>
-
-      {/* Mobile Menu */}
-      {isMenuOpen && (
-        <div className="md:hidden border-t border-border bg-card">
-          <nav className="hidden md:flex items-center gap-8">
-           <Link
-              href="/"
-              className="text-foreground hover:text-primary transition-colors font-medium"
-            >
-           Loja
-           </Link>
-
-            <Link
-               href="/about"
-              className="text-foreground hover:text-primary transition-colors font-medium"
-            >
-             Sobre
-            </Link>
-
-            <Link
-               href="/contact"
-               className="text-foreground hover:text-primary transition-colors font-medium"
-            >
+        <nav className="hidden items-center gap-8 md:flex">
+          <Link href="/" className="font-medium text-foreground transition-colors hover:text-primary">
+            Início
+          </Link>
+          <Link href="/about" className="font-medium text-foreground transition-colors hover:text-primary">
+            Sobre
+          </Link>
+          <Link href="/contact" className="font-medium text-foreground transition-colors hover:text-primary">
             Contato
-           </Link>
-          </nav>
-        </div>
+          </Link>
+        </nav>
+
+        <button
+          type="button"
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+          className="rounded-lg p-2 text-foreground hover:bg-secondary md:hidden"
+          aria-label={isMenuOpen ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={isMenuOpen}
+        >
+          {isMenuOpen ? (
+            <X className="h-6 w-6" />
+          ) : (
+            <Menu className="h-6 w-6" />
+          )}
+        </button>
+      </div>
+
+      {isMenuOpen && (
+        <nav className="flex flex-col gap-1 border-t border-border bg-card p-4 md:hidden">
+          <Link href="/" onClick={closeMenu} className="rounded-lg px-3 py-2 font-medium hover:bg-secondary">
+            Início
+          </Link>
+          <Link href="/about" onClick={closeMenu} className="rounded-lg px-3 py-2 font-medium hover:bg-secondary">
+            Sobre
+          </Link>
+          <Link href="/contact" onClick={closeMenu} className="rounded-lg px-3 py-2 font-medium hover:bg-secondary">
+            Contato
+          </Link>
+        </nav>
       )}
     </header>
   );

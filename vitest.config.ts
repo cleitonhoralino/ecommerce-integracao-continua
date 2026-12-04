@@ -1,4 +1,4 @@
-
+﻿
 import { defineConfig } from 'vitest/config';
 import path from 'node:path';
 
@@ -22,16 +22,18 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
 
-      include: ['client/src/lib/productFilters.ts'],
+      include: ['client/src/lib/productFilters.ts', 'client/src/lib/professionalFilters.ts'],
 
       reporter: ['text', 'html'],
 
       thresholds: {
-        statements: 80,
-        branches: 70,
-        functions: 80,
-        lines: 80,
+        statements: 100,
+        branches: 100,
+        functions: 100,
+        lines: 100,
       },
     },
   },
 });
+
+

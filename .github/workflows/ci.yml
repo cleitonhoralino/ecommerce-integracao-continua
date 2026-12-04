@@ -1,4 +1,4 @@
-﻿name: CI - Testes e Build
+name: CI - Qualidade, Seguranca e Build
 
 on:
   push:
@@ -9,19 +9,28 @@ on:
     branches:
       - main
       - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
 
 jobs:
-  test-and-build:
+  quality-security-build:
+    name: Testes, Seguranca e Build
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout do codigo
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Configurar PNPM
         uses: pnpm/action-setup@v4
         with:
-          version: 10.4.1
+          version: 10.34.9
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
@@ -32,14 +41,39 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
-      - name: Executar testes
-        run: pnpm test
+      - name: Inicializar CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
 
       - name: Verificar TypeScript
         run: pnpm run check
 
+      - name: Executar testes
+        run: pnpm test
+
       - name: Executar testes com cobertura
         run: pnpm run test:coverage
 
-      - name: Gerar build
+      - name: Auditar dependencias
+        run: pnpm audit --audit-level=high
+
+      - name: Verificar segredos expostos
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Analisar codigo com CodeQL
+        uses: github/codeql-action/analyze@v3
+
+      - name: Gerar build de producao
         run: pnpm run build
+
+      - name: Armazenar artefato de build
+        uses: actions/upload-artifact@v4
+        with:
+          name: conecta-profissionais-build
+          path: dist/public/
+          if-no-files-found: error
+          retention-days: 15
+
