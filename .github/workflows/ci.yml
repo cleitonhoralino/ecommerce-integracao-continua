@@ -39,6 +39,9 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
+      - name: Executar ESLint
+        run: pnpm run lint
+
       - name: Inicializar CodeQL
         uses: github/codeql-action/init@v3
         with:
