@@ -240,3 +240,25 @@ Dessa forma, o projeto demonstra a utilizaÃ§Ã£o integrada de ferramentas e p
 
 Curso de Engenharia de Software â€” UTFPR
 Disciplina: IntegraÃ§Ã£o ContÃ­nua
+
+## 14. Evidências do projeto
+
+### 14.1 Aplicação publicada
+
+![Aplicação Conecta Profissionais](evidencias/01-aplicacao-publicada.png)
+
+### 14.2 Pipeline de integração contínua
+
+![Pipeline CI com sucesso](evidencias/02-pipeline-ci-sucesso.png)
+
+### 14.3 Testes automatizados e cobertura
+
+![Testes e cobertura](evidencias/03-testes-e-cobertura.png)
+
+### 14.4 Análise de segurança
+
+![Análise de segurança](evidencias/04-analise-de-seguranca.png)
+
+### 14.5 Artefato de build
+
+![Artefato de build](evidencias/05-artefato-build.png)
